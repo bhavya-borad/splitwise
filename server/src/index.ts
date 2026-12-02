@@ -1,0 +1,16 @@
+import 'dotenv/config';
+import express from 'express';
+import cors from 'cors';
+import mongoose from 'mongoose';
+import dns from 'node:dns';
+dns.setServers(['8.8.8.8', '1.1.1.1']);
+
+const app = express();
+app.use(cors());
+app.use(express.json());
+
+app.get('/api/health', (_req, res) => res.json({ ok: true }));
+
+mongoose.connect(process.env.MONGO_URI as string)
+  .then(() => app.listen(process.env.PORT, () => console.log('Server running')))
+  .catch(console.error);
