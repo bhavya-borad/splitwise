@@ -5,6 +5,7 @@ const expenseSchema = new Schema({
   paidBy: { type: Schema.Types.ObjectId, ref: 'User', required: true },
   description: { type: String, required: true },
   amount: { type: Number, required: true },
+  splitType: { type: String, enum: ['equal', 'exact', 'percent'], default: 'equal' },
   splits: [{
     user: { type: Schema.Types.ObjectId, ref: 'User', required: true },
     amountOwed: { type: Number, required: true },
