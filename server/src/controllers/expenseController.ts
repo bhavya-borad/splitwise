@@ -83,6 +83,7 @@ export const addExpense = async (req: AuthRequest, res: Response) => {
     const expense = await Expense.create({
       group: group._id,
       paidBy: payer,
+      createdBy: userId,
       description,
       amount,
       splitType,
@@ -104,6 +105,7 @@ export const getExpenses = async (req: AuthRequest, res: Response) => {
     const expenses = await Expense.find({ group: group._id })
       .populate('paidBy', 'name')
       .populate('splits.user', 'name')
+      .populate('createdBy', 'name')
       .sort({ createdAt: -1 });
 
     res.json(expenses);
@@ -118,10 +120,18 @@ export const deleteExpense = async (req: AuthRequest, res: Response) => {
     const expense = await Expense.findById(req.params.expenseId);
     if (!expense) return res.status(404).json({ message: 'Expense not found' });
 
-    if (expense.paidBy.toString() !== req.userId)
-      return res.status(403).json({ message: 'Only the payer can delete this expense' });
+    const uid = req.userId;
+    const isPayer = expense.paidBy.toString() === uid;
+    const isCreator = expense.createdBy?.toString() === uid;
+
+    const group = await Group.findOne({ _id: expense.group, members: req.userId! });
+    if (!group) return res.status(403).json({ message: 'Not a member of this group' });
+    
+    if (!isPayer && !isCreator)
+        return res.status(403).json({ message: 'Only the payer or creator can delete this expense' });
 
     await expense.deleteOne();
+    
     res.json({ message: 'Expense deleted' });
   } catch (err) {
     console.error(err);

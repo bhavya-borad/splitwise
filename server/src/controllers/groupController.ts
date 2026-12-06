@@ -2,6 +2,7 @@ import { Response } from 'express';
 import Group from '../models/Group';
 import User from '../models/User';
 import { AuthRequest } from '../middlewares/auth';
+import { getNetBalances } from '../utils/balances';
 
 // Create a group (creator becomes the first member)
 export const createGroup = async (req: AuthRequest, res: Response) => {
@@ -82,6 +83,11 @@ export const leaveGroup = async (req: AuthRequest, res: Response) => {
       await group.deleteOne();
       return res.json({ message: 'You were the last member, group deleted' });
     }
+
+
+    const net = await getNetBalances(group.id);
+    if ((net[userId] || 0) !== 0)
+        return res.status(400).json({ message: 'Settle your balance before leaving' });
 
     const update: any = { $pull: { members: userId } };
 
